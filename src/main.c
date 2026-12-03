@@ -16,23 +16,24 @@ void nltonul(char* str){
 
 int main(){
 
-	volatile Tile* vtp;
-	volatile FILE* vfp;
+	volatile Tile* vtp = NULL;
+	volatile FILE* vfp = NULL;
+	//void* useless = NULL;
 
 	Level uLev = loadnew();
 
 	char cmd;
 	char sparams[256];
-	char vparams[6];
+	u8 vparams[6];
 	char nparams = 0;
-	putc('>',stdout);
-	putc('>',stdout);
-	putc(' ',stdout);
+	(void)putc('>',stdout);
+	(void)putc('>',stdout);
+	(void)putc(' ',stdout);
 
 	while(1){
 
-		scanf(" %c ", &cmd);
-		fgets(sparams,255,stdin);
+		(void)scanf(" %c ", &cmd);
+		(void)fgets(sparams,255,stdin);
 		nltonul(sparams);
 
 		switch (cmd){
@@ -41,30 +42,36 @@ int main(){
 				lvldelete(&uLev);
 				uLev = loadnew();
 				vtp = uLev.tileMap;
+				if(!vtp) (void)puts("Tilemap is missing.");
 				break;
 
 			case 'l':
 
 				vfp = fopen(sparams,"rb");
-				if(!vfp) break;
+				if(!vfp){
+					(void)puts("No such file.");
+					break;
+				}
 
-				puts("File Acquired. Attempting Load.");
+				(void)puts("File Acquired. Attempting Load.");
 
 				lvldelete(&uLev);
 				uLev = loadfile((FILE*)vfp);
 				vtp = uLev.tileMap;
+				if(!vtp) (void)puts("Tilemap is missing.");
 				break;
 
 			case 't':
 
 				if(!vtp){
-					puts("Tilemap is missing.");
+					(void)puts("Tilemap is missing.");
 					break;
 				}
 				nparams = sscanf(
 					sparams,
-					"%x %x %d %d %d %d",
-					vparams,vparams+1,vparams+2,vparams+3,vparams+4,vparams+5
+					"%hhx %hhx %hhd %hhd %hhd %hhd",
+					vparams,vparams+1,(signed char*)vparams+2,
+					(signed char*)vparams+3,(signed char*)vparams+4,(signed char*)vparams+5
 				);
 				if(nparams == 4){
 					Tile tl = {.graphics = vparams[0], .property = vparams[1]};
@@ -80,38 +87,44 @@ int main(){
 					break;
 				}
 		
-				puts("Irregular parameter count.");
+				(void)puts("Irregular parameter count.");
 				break;
 
 			case 'e':
 
 				nparams = sscanf(
 					sparams,
-					"%d %d %x",
-					vparams,vparams+1,vparams+2
+					"%hhd %hhd %hhx",
+					(signed char*)vparams,(signed char*)vparams+1,vparams+2
 				);
 				if(nparams == 1){
-					delent(&uLev,vparams[0]);
+					cmd = (char)delent(&uLev,vparams[0]);
+					if(cmd) puts("Something went wrong.");
 					break;
 				}
 				if(nparams == 3){
 					Entity nt = {.position.x = vparams[0], .position.y = vparams[1], .entityType = vparams[2]};
-					addent(&uLev,nt);
+					cmd = (char)addent(&uLev,nt);
+					if(cmd) puts("Something went wrong.");
 					break;
 				}
 		
-				puts("Irregular parameter count.");
+				(void)puts("Irregular parameter count.");
 				break;
 
 			case 's':
 				
 				if(!*sparams){
-					savesess(&uLev);
+					(void)savesess(&uLev);
 					break;
 				}
 				vfp = fopen(sparams,"rb");
-				if(!vfp) break;
-				savefile(&uLev,vfp);
+				if(!vfp){
+					(void)puts("No such file.");
+					break;
+				}
+				cmd = (char)savefile(&uLev,(FILE*)vfp);
+				if(cmd) (void)puts("Something went wrong.");
 				break;
 
 			case 'v':
@@ -119,6 +132,10 @@ int main(){
 				cmd = sparams[0];
 
 				if(cmd == 't'){
+					if(!vtp){
+						(void)puts("Tilemap is missing.");
+						break;
+					}
 					vwtiles(&uLev);
 					break;
 				}
@@ -128,10 +145,11 @@ int main(){
 					break;
 				}
 
-				puts("Unknown Selection.");
+				(void)puts("Unknown Selection.");
 				break;
 
 			default:
+				(void)puts("Unknown Command.");
 				break;
 		}
 
@@ -139,8 +157,9 @@ int main(){
 
 	}
 
-	savesess(&uLev);
+	(void)savesess(&uLev);
 	lvldelete(&uLev);
+
 	return 0;
 
 }

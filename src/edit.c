@@ -1,10 +1,9 @@
 #include "edit.h"
 #include <stdlib.h>
-#include <stdio.h>
 #define bool u8
 #define i16 int16_t
 
-void swap(u8* x, u8* y){
+void swap(i8* x, i8* y){
 	if(x == y) return;
 	*x ^= *y;
 	*y ^= *x;
@@ -13,6 +12,11 @@ void swap(u8* x, u8* y){
 }
 
 //NOTE: A "user point" is 1-indexed (1-20),(1-15) compared to an internal point (0-19),(0-14)
+
+//For user points
+bool OOB(Point pt){
+	return (pt.x > width || pt.x < 1) || (pt.y > height || pt.y < 1);
+}
 
 //Takes a user point and converts it to a tile position
 i16 trupos(Point pt){
@@ -24,11 +28,6 @@ i16 trupos(Point pt){
 Point rawpt(Point userpt){
 	Point ptn = {userpt.x - 1, userpt.y - 1};
 	return ptn;
-}
-
-//For user points
-bool OOB(Point pt){
-	return (pt.x > width || pt.x < 1) || (pt.y > height || pt.y < 1);
 }
 
 bool Tile__equal(Tile jeca, Tile sugan){
@@ -94,7 +93,7 @@ Level loadfile(FILE* infield){
 			active.graphics = buffer[0];
 			active.property = buffer[1];
 			run = buffer[2] + 1;
-			for(readhead; run; ++readhead){
+			for(readhead = readhead; run; ++readhead){
 				--run;
 				if(readhead == 300) continue;
 				new.tileMap[readhead] = active;
@@ -175,10 +174,37 @@ errcode savesess(Level* eto){
 void lvldelete(Level* eto){
 	volatile Tile* tp = eto->tileMap;
 	volatile Entity* ep = eto->entities;
-	if(tp) free(tp);
-	if(ep) free(ep);
+	if(tp) free((Tile*)tp);
+	if(ep) free((Tile*)ep);
 	eto->tileMap = NULL;
 	eto->entities = NULL;
 	eto->entityCount = 0;
+	return;
+}
+
+void vwtiles(Level* eto){
+	uint8_t row = 0;
+	for(uint16_t i = 0; i < 300; ++i){
+		if(!(i % 20)){
+			(void)putc('\n',stdout);
+			(void)printf("%2hhu",++row);
+		}
+		(void)printf(" %02hhx(%02hhx)",
+			eto->tileMap[i].graphics,
+			eto->tileMap[i].property
+		);
+	}
+	return;
+}
+
+void vwents(Level* eto){
+	for(uint16_t i = 0; i < eto->entityCount; ++i){
+		printf("%3hhu: %hhx (%hhd, %hhd)\n",
+			i,
+			eto->entities[i].entityType,
+			eto->entities[i].position.x,
+			eto->entities[i].position.y
+		);
+	}
 	return;
 }

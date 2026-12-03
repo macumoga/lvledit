@@ -1,8 +1,9 @@
 #ifndef EDIT_H
 
-	#define EDIT_H
+	#define EDIT_H 1
 
 	#include<stdint.h>
+	#include <stdio.h>
 	#define errcode uint8_t //Error codes
 	#define u8 uint8_t //Type info and indicies
 	#define i8 int8_t //Coordinates
